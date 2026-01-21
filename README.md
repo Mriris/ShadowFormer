@@ -1,120 +1,196 @@
-# ShadowFormer (AAAI'23)
-This is the official implementation of the AAAI 2023 paper [ShadowFormer: Global Context Helps Image Shadow Removal](https://arxiv.org/pdf/2302.01650.pdf).
+# ShadowFormer (AAAI'23) 复现仓库
+
+> 本仓库是 AAAI 2023 论文 [ShadowFormer: Global Context Helps Image Shadow Removal](https://arxiv.org/pdf/2302.01650.pdf) 的复现版本。
+>
+> 原始仓库: [GuoLanqing/ShadowFormer](https://github.com/GuoLanqing/ShadowFormer)
 
 [![PWC](https://img.shields.io/endpoint.svg?url=https://paperswithcode.com/badge/shadowformer-global-context-helps-image/shadow-removal-on-istd)](https://paperswithcode.com/sota/shadow-removal-on-istd?p=shadowformer-global-context-helps-image)
 [![PWC](https://img.shields.io/endpoint.svg?url=https://paperswithcode.com/badge/shadowformer-global-context-helps-image/shadow-removal-on-adjusted-istd)](https://paperswithcode.com/sota/shadow-removal-on-adjusted-istd?p=shadowformer-global-context-helps-image)
 [![PWC](https://img.shields.io/endpoint.svg?url=https://paperswithcode.com/badge/shadowformer-global-context-helps-image/shadow-removal-on-srd)](https://paperswithcode.com/sota/shadow-removal-on-srd?p=shadowformer-global-context-helps-image)
 
-#### News
-* **Feb 24, 2023**: Release the pretrained models for ISTD and ISTD+.
-* **Feb 18, 2023**: Release the training and testing codes.
-* **Feb 17, 2023**: Add the testing results and the description of our work.
+## 简介
 
-## Introduction
-To tackle image shadow removal problem, we propose a novel transformer-based method, dubbed ShadowFormer, for exploiting non-shadow
-regions to help shadow region restoration. A multi-scale channel attention framework is employed to hierarchically
-capture the global information. Based on that, we propose a Shadow-Interaction Module (SIM) with Shadow-Interaction Attention (SIA) in the bottleneck stage to effectively model the context correlation between shadow and non-shadow regions. 
-For more details, please refer to our [original paper](https://arxiv.org/pdf/2302.01650.pdf)
+为解决图像阴影去除问题，我们提出了一种基于 Transformer 的新方法 ShadowFormer，利用非阴影区域辅助阴影区域的恢复。该方法采用多尺度通道注意力框架分层捕获全局信息，并在瓶颈阶段提出了阴影交互模块 (SIM) 和阴影交互注意力 (SIA)，有效建模阴影与非阴影区域之间的上下文关联。
+
+详细内容请参阅[原始论文](https://arxiv.org/pdf/2302.01650.pdf)
 
 <p align=center><img width="80%" src="doc/pipeline.jpg"/></p>
 
 <p align=center><img width="80%" src="doc/details.jpg"/></p>
 
-## Requirement
-* Python 3.7
-* Pytorch 1.7
-* CUDA 11.1
+## 环境要求
+* Python >= 3.12
+* Pytorch >= 2.9
+* CUDA 11.1+
+
+使用 uv 安装依赖:
 ```bash
-pip install -r requirements.txt
+uv sync
 ```
 
-## Datasets
+或使用 pip:
+```bash
+pip install torch torchvision timm einops scikit-image scikit-learn scipy opencv-python tqdm
+```
+
+## 数据集
 * ISTD [[link]](https://github.com/DeepInsight-PCALab/ST-CGAN)  
 * ISTD+ [[link]](https://github.com/cvlab-stonybrook/SID)
 * SRD [[Training]](https://drive.google.com/file/d/1W8vBRJYDG9imMgr9I2XaA13tlFIEHOjS/view)[[Testing]](https://drive.google.com/file/d/1GTi4BmQ0SJ7diDMmf-b7x2VismmXtfTo/view)
 
-## Pretrained models
+## 预训练模型
+
 [ISTD](https://drive.google.com/file/d/1bHbkHxY5D5905BMw2jzvkzgXsFPKzSq4/view?usp=share_link) | [ISTD+](https://drive.google.com/file/d/10pBsJenoWGriZ9kjWOcE4l4Kzg-F1TFd/view?usp=share_link) | [SRD]()
 
-Please download the corresponding pretrained model and modify the `weights` in `test.py`.
+请下载对应的预训练模型，并在运行时通过 `--weights` 参数指定模型路径。
 
-## Test
-You can directly test the performance of the pre-trained model as follows
-1. Modify the paths to dataset and pre-trained model. You need to modify the following path in the `test.py` 
-```python
-input_dir # shadow image input path -- Line 27
-weights # pretrained model path -- Line 31
-```
-2. Test the model
-```python
-python test.py --save_images
-```
-You can check the output in `./results`.
+## 推理
 
-## Train
-1. Download datasets and set the following structure
+### 数据集目录结构
+
+测试数据集需要按以下结构组织:
+```
+|-- YourDataset
+    |-- test_A  # 带阴影的输入图像 (shadow image)
+    |-- test_B  # 阴影掩码 (shadow mask)
+    |-- test_C  # 无阴影的真值图像 (shadow-free GT)
+```
+
+### 基本推理命令
+
+```bash
+uv run python test.py \
+    --input_dir ./Datasets/UAVSCtest_512/ \
+    --result_dir ./results/UAVSCtest_512/ \
+    --weights ./log-chi/ShadowFormer_istd/models/model_best.pth \
+    --save_images
+```
+
+### 推理并计算评估指标
+
+```bash
+uv run python test.py \
+    --input_dir ./Datasets/UAVSCtest_512/ \
+    --result_dir ./results/UAVSCtest_512/ \
+    --weights ./log-chi/ShadowFormer_istd/models/model_best.pth \
+    --save_images \
+    --cal_metrics
+```
+
+### 参数说明
+
+| 参数 | 默认值 | 说明 |
+|------|--------|------|
+| `--input_dir` | `./ISTD_Dataset/test/` | 测试数据集路径 |
+| `--result_dir` | `./results/` | 结果保存路径 |
+| `--weights` | `./log/ShadowFormer_istd/models/model_best.pth` | 预训练模型路径 |
+| `--gpus` | `0` | 使用的GPU编号 |
+| `--win_size` | `16` | 窗口大小 |
+| `--embed_dim` | `32` | 嵌入维度 |
+| `--tile` | `None` | 分块推理大小，处理大图时使用 (如 720) |
+| `--tile_overlap` | `32` | 分块重叠像素数 |
+| `--save_images` | - | 保存去阴影结果图像 |
+| `--cal_metrics` | - | 计算 PSNR/SSIM/RMSE 指标 |
+
+### 大图推理
+
+对于高分辨率图像，可使用分块推理避免显存不足:
+```bash
+uv run python test.py \
+    --input_dir ./Datasets/YourDataset/ \
+    --weights ./log-chi/ShadowFormer_istd/models/model_best.pth \
+    --tile 512 \
+    --tile_overlap 32 \
+    --save_images
+```
+
+### 多GPU推理
+
+```bash
+uv run python test.py \
+    --input_dir ./Datasets/YourDataset/ \
+    --weights ./log-chi/ShadowFormer_istd/models/model_best.pth \
+    --gpus 0,1,2,3 \
+    --save_images
+```
+
+结果保存在 `--result_dir` 指定的目录下。
+
+## 训练
+
+1. 下载数据集并按以下结构组织:
 ```
 |-- ISTD_Dataset
     |-- train
-        |-- train_A # shadow image
-        |-- train_B # shadow mask
-        |-- train_C # shadow-free GT
+        |-- train_A  # 带阴影图像
+        |-- train_B  # 阴影掩码
+        |-- train_C  # 无阴影真值图像
     |-- test
-        |-- test_A # shadow image
-        |-- test_B # shadow mask
-        |-- test_C # shadow-free GT
-```
-2. You need to modify the following terms in `option.py`
-```python
-train_dir  # training set path
-val_dir   # testing set path
-gpu: 0 # Our model can be trained using a single RTX A5000 GPU. You can also train the model using multiple GPUs by adding more GPU ids in it.
-```
-3. Train the network
-If you want to train the network on 256X256 images:
-```python
-python train.py --warmup --win_size 8 --train_ps 256
-```
-or you want to train on original resolution, e.g., 480X640 for ISTD:
-```python
-python train.py --warmup --win_size 10 --train_ps 320
+        |-- test_A   # 带阴影图像
+        |-- test_B   # 阴影掩码
+        |-- test_C   # 无阴影真值图像
 ```
 
-## Evaluation
-The results reported in the paper are calculated by the `matlab` script used in [previous method](https://github.com/zhuyr97/AAAI2022_Unfolding_Network_Shadow_Removal/tree/master/codes). Details refer to `evaluation/measure_shadow.m`.
-We also provide the `python` code for calculating the metrics in `test.py`, using `python test.py --cal_metrics` to print.
+2. 修改 `option.py` 中的以下参数:
+```python
+train_dir  # 训练集路径
+val_dir    # 测试集路径
+gpu: 0     # 单张 RTX A5000 即可训练，多卡训练可添加更多 GPU 编号
+```
 
-## Results
-#### Evaluation on ISTD
-The evaluation results on ISTD are as follows
-| Method | PSNR | SSIM | RMSE |
+3. 开始训练
+
+在 256x256 分辨率上训练:
+```bash
+uv run python train.py --warmup --win_size 8 --train_ps 256
+```
+
+在原始分辨率上训练 (如 ISTD 的 480x640):
+```bash
+uv run python train.py --warmup --win_size 10 --train_ps 320
+```
+
+## 评估
+
+论文中的结果使用 [前人方法](https://github.com/zhuyr97/AAAI2022_Unfolding_Network_Shadow_Removal/tree/master/codes) 中的 MATLAB 脚本计算，详见 `evaluation/measure_shadow.m`。
+
+也可使用 `test.py` 中的 Python 代码计算指标:
+```bash
+uv run python test.py --cal_metrics
+```
+
+## 实验结果
+
+#### ISTD 数据集评估结果
+
+| 方法 | PSNR | SSIM | RMSE |
 | :-- | :--: | :--: | :--: |
 | ST-CGAN | 27.44 | 0.929 | 6.65 |
 | DSC | 29.00 | 0.944 | 5.59 |
 | DHAN | 29.11 | 0.954 | 5.66 |
 | Fu et al. | 27.19 | 0.945 | 5.88 |
 | Zhu et al. | 29.85 | 0.960 | 4.27 |
-| **ShadowFormer (Ours)** | **32.21** | **0.968** | **4.09** |
+| **ShadowFormer** | **32.21** | **0.968** | **4.09** |
 
-#### Visual Results
+#### 可视化结果
 <p align=center><img width="80%" src="doc/res.jpg"/></p>
 
-#### Testing results
-The testing results on dataset ISTD, ISTD+, SRD are: [results](https://drive.google.com/file/d/1zcv7KBCIKgk-CGQJCWnM2YAKcSAj8Sc4/view?usp=share_link)
+#### 测试结果下载
+ISTD、ISTD+、SRD 数据集的测试结果: [下载链接](https://drive.google.com/file/d/1zcv7KBCIKgk-CGQJCWnM2YAKcSAj8Sc4/view?usp=share_link)
 
-## References
-Our implementation is based on [Uformer](https://github.com/ZhendongWang6/Uformer) and [Restormer](https://github.com/swz30/Restormer). We would like to thank them.
+## 参考
 
-Citation
------
-Preprint available [here](https://arxiv.org/pdf/2302.01650.pdf). 
+本实现基于 [Uformer](https://github.com/ZhendongWang6/Uformer) 和 [Restormer](https://github.com/swz30/Restormer)，感谢原作者的贡献。
 
-In case of use, please cite our publication:
+## 引用
+
+预印本: [arXiv](https://arxiv.org/pdf/2302.01650.pdf)
+
+如使用本工作，请引用:
 
 L. Guo, S. Huang, D. Liu, H. Cheng and B. Wen, "ShadowFormer: Global Context Helps Image Shadow Removal," AAAI 2023.
 
-Bibtex:
-```
+```bibtex
 @article{guo2023shadowformer,
   title={ShadowFormer: Global Context Helps Image Shadow Removal},
   author={Guo, Lanqing and Huang, Siyu and Liu, Ding and Cheng, Hao and Wen, Bihan},
@@ -123,5 +199,6 @@ Bibtex:
 }
 ```
 
-## Contact
-If you have any questions, please contact lanqing001@e.ntu.edu.sg
+## 联系方式
+
+如有问题，请联系原作者: lanqing001@e.ntu.edu.sg
